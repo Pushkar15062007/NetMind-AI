@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Subnet Calculator — NetMind AI{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Automated Subnet Calculator</h3>
+    <p class="text-muted small">Instantly calculate network boundaries, usable host ranges, and wildcard masks for any IPv4 CIDR block.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <h5 class="fw-bold mb-3">Calculate Subnet</h5>
+            <form method="POST" action="{{ url_for('automation.subnet_calc') }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">IPv4 Address & CIDR Prefix</label>
+                    <input type="text" name="cidr" class="form-control font-monospace" placeholder="e.g. 192.168.10.0/26" value="192.168.10.0/26" required>
+                    <div class="form-text small">Enter IP with prefix (e.g., 10.0.0.0/8, 172.16.5.0/24, 192.168.1.0/28).</div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-cpu me-1"></i> Calculate Parameters
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        {% if result and result.success %}
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Subnet Calculation: {{ result.input }}</h5>
+                <a href="{{ url_for('reports.export_pdf', job_id=result.job_id) }}" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-file-earmark-pdf"></i> Download PDF
+                </a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered small mb-0">
+                    <tbody>
+                        <tr>
+                            <th class="bg-light" style="width: 35%;">Network Address</th>
+                            <td class="font-monospace fw-bold">{{ result.network_address }}</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">Broadcast Address</th>
+                            <td class="font-monospace fw-bold">{{ result.broadcast_address }}</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">Subnet Mask</th>
+                            <td class="font-monospace">{{ result.netmask }} (Prefix /{{ result.prefix_length }})</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">Wildcard Mask (Cisco ACL)</th>
+                            <td class="font-monospace text-primary fw-bold">{{ result.wildcard_mask }}</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">Usable Host Range</th>
+                            <td class="font-monospace text-success fw-bold">{{ result.usable_host_range }}</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">Total Usable Hosts</th>
+                            <td class="fw-bold fs-6">{{ result.usable_hosts }} valid host IP(s)</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">Classification</th>
+                            <td>{{ result.ip_class }} • {% if result.is_private %}<span class="badge bg-secondary">Private RFC 1918</span>{% else %}<span class="badge bg-info text-dark">Public Internet</span>{% endif %}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% elif result and not result.success %}
+        <div class="alert alert-danger">{{ result.error }}</div>
+        {% else %}
+        <div class="card border p-5 bg-white text-center text-muted rounded-3 shadow-sm">
+            <i class="bi bi-calculator fs-1 d-block mb-3 text-secondary opacity-50"></i>
+            <h5 class="fw-semibold">No Subnet Evaluated</h5>
+            <p class="small mb-0">Enter a CIDR notation IP block on the left to see network, broadcast, host ranges, and Cisco wildcard masks.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

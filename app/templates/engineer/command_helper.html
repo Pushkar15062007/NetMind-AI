@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Command Helper — NetMind AI{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Command Guidance & Safety Helper</h3>
+    <p class="text-muted small">Analyze command purpose and verify risk level before running in lab or production. Commands are never run automatically.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <h5 class="fw-bold mb-3">Inspect Command</h5>
+            <form method="POST" action="{{ url_for('automation.command_helper') }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Environment</label>
+                    <select name="vendor" class="form-select">
+                        <option value="Cisco">Cisco IOS (Switch / Router)</option>
+                        <option value="Linux">Linux (Bash / iptables / iproute2)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Command String</label>
+                    <input type="text" name="command" class="form-control font-monospace" placeholder="e.g. show vlan brief or reload" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-info-circle me-1"></i> Classify Risk
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        {% if result %}
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Safety Profile</h5>
+                <span class="badge {% if 'CRITICAL' in result.risk_level %}bg-danger{% elif 'High' in result.risk_level %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                    {{ result.risk_level }}
+                </span>
+            </div>
+
+            <div class="p-3 bg-dark text-info rounded font-monospace small mb-3">
+                $ {{ result.command }}
+            </div>
+
+            <div class="mb-3">
+                <div class="small fw-semibold text-muted">PRIMARY PURPOSE:</div>
+                <div class="text-dark">{{ result.purpose }}</div>
+            </div>
+
+            <div class="mb-0">
+                <div class="small fw-semibold text-muted">EXPECTED BEHAVIOR / IMPACT:</div>
+                <div class="text-secondary small">{{ result.expected_behavior }}</div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card border p-5 bg-white text-center text-muted rounded-3 shadow-sm">
+            <i class="bi bi-terminal fs-1 d-block mb-3 text-secondary opacity-50"></i>
+            <h5 class="fw-semibold">No Command Inspected</h5>
+            <p class="small mb-0">Enter a command to review its risk classification (Safe read-only vs. Disruptive).</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

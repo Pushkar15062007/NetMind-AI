@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}AI Network Assistant — NetMind AI{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <h3 class="fw-bold mb-1">AI Network & Security Assistant</h3>
+    <p class="text-muted small">Ask interactive queries regarding network architecture, Cisco CLI commands, firewall configurations, or troubleshooting.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-9 mx-auto">
+        <div class="card border bg-white rounded-3 shadow-sm" style="overflow: hidden;">
+            <div class="p-3 bg-light border-bottom d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="bg-primary text-white p-2 rounded-circle"><i class="bi bi-robot"></i></div>
+                    <div>
+                        <div class="fw-bold small">NetMind Chat Assistant</div>
+                        <small class="text-success"><i class="bi bi-dot"></i> Online & Grounded in Engineering Knowledge</small>
+                    </div>
+                </div>
+                <span class="badge bg-secondary">Gemini / Offline Pluggable</span>
+            </div>
+
+            <!-- Chat message feed -->
+            <div id="chatFeed" class="p-4" style="height: 440px; overflow-y: auto; background-color: #fafbfc;">
+                <div class="d-flex mb-3">
+                    <div class="p-3 bg-white border rounded-3 shadow-sm small text-dark" style="max-width: 80%;">
+                        Hello <b>{{ current_user.username }}</b>! I am your <b>NetMind AI Engineering Assistant</b>.<br>
+                        You can ask me anything about networking protocols, troubleshooting command outputs, subnet planning, or cybersecurity defense.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input area -->
+            <div class="p-3 bg-white border-top">
+                <div class="input-group">
+                    <input type="text" id="userPrompt" class="form-control" placeholder="Ask a networking or security question (e.g. Explain Router vs Switch)..." onkeypress="handleEnter(event)">
+                    <button class="btn btn-primary px-4 fw-semibold" onclick="sendChatQuery()"><i class="bi bi-send-fill"></i> Send</button>
+                </div>
+                <div class="d-flex gap-2 mt-2 align-items-center">
+                    <small class="text-muted">Suggested prompts:</small>
+                    <span class="badge bg-light text-secondary border" style="cursor:pointer;" onclick="fillPrompt('Explain the difference between a router and a switch')">Router vs Switch</span>
+                    <span class="badge bg-light text-secondary border" style="cursor:pointer;" onclick="fillPrompt('How to defend against SSH brute force attacks?')">SSH Defense</span>
+                    <span class="badge bg-light text-secondary border" style="cursor:pointer;" onclick="fillPrompt('Why is default DROP mandatory in firewalls?')">Default DROP</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fillPrompt(txt) {
+    document.getElementById('userPrompt').value = txt;
+    sendChatQuery();
+}
+
+function handleEnter(e) {
+    if (e.key === 'Enter') sendChatQuery();
+}
+
+function sendChatQuery() {
+    const input = document.getElementById('userPrompt');
+    const prompt = input.value.trim();
+    if (!prompt) return;
+
+    const feed = document.getElementById('chatFeed');
+    feed.innerHTML += `
+        <div class="d-flex justify-content-end mb-3">
+            <div class="p-3 bg-primary text-white rounded-3 shadow-sm small" style="max-width: 80%;">
+                ${prompt}
+            </div>
+        </div>
+    `;
+    input.value = '';
+    feed.scrollTop = feed.scrollHeight;
+
+    fetch('{{ url_for("chat.assistant_query") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: prompt })
+    })
+    .then(r => r.json())
+    .then(data => {
+        feed.innerHTML += `
+            <div class="d-flex mb-3">
+                <div class="p-3 bg-white border rounded-3 shadow-sm small text-dark" style="max-width: 80%;">
+                    <div>${data.answer.replace(/\n/g, '<br>')}</div>
+                    <div class="mt-2 pt-2 border-top text-muted" style="font-size: 0.75rem;">
+                        <i class="bi bi-cpu me-1"></i> Engine: ${data.engine}
+                    </div>
+                </div>
+            </div>
+        `;
+        feed.scrollTop = feed.scrollHeight;
+    })
+    .catch(() => {
+        feed.innerHTML += `
+            <div class="d-flex mb-3">
+                <div class="p-3 bg-white border rounded-3 shadow-sm small text-danger" style="max-width: 80%;">
+                    Failed to receive response from assistant.
+                </div>
+            </div>
+        `;
+    });
+}
+</script>
+{% endblock %}

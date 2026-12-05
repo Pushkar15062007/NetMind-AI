@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Cisco Config Auditor — NetMind AI{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Cisco IOS Configuration Security Auditor</h3>
+    <p class="text-muted small">Analyze router and switch configurations for plaintext passwords, Telnet on VTY lines, weak passwords, and broad ACLs.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <h5 class="fw-bold mb-3">Input Configuration</h5>
+            <form method="POST" enctype="multipart/form-data" action="{{ url_for('security.cisco_audit') }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Paste Running-Config</label>
+                    <textarea name="config_text" rows="10" class="form-control font-monospace small" placeholder="hostname Router1&#10;enable password cisco&#10;line vty 0 4&#10; transport input all&#10;snmp-server community public RO&#10;access-list 101 permit ip any any"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Or Upload File (.cfg, .txt)</label>
+                    <input type="file" name="file" class="form-control">
+                </div>
+                <button type="submit" class="btn btn-warning w-100 py-2 fw-semibold text-dark">
+                    <i class="bi bi-shield-check me-1"></i> Audit Configuration
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        {% if result %}
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Audit Findings (Job #{{ result.job_id }})</h5>
+                <a href="{{ url_for('reports.export_pdf', job_id=result.job_id) }}" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-file-earmark-pdf"></i> Download PDF
+                </a>
+            </div>
+
+            {% for f in result.audit.findings %}
+            <div class="p-3 border rounded mb-3 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold small">{{ f.title }}</span>
+                    <span class="badge {% if f.severity in ['Critical', 'High'] %}badge-critical{% else %}badge-medium{% endif %}">{{ f.severity }}</span>
+                </div>
+                <p class="small text-secondary mb-2">{{ f.description }}</p>
+                <div class="small text-muted mb-1"><b>Evidence:</b> <code>{{ f.evidence }}</code></div>
+                <div class="small text-success fw-semibold"><i class="bi bi-wrench me-1"></i> Remediation: {{ f.recommendation }}</div>
+            </div>
+            {% else %}
+            <div class="alert alert-success">No high-risk configuration vulnerabilities detected.</div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card border p-5 bg-white text-center text-muted rounded-3 shadow-sm">
+            <i class="bi bi-router fs-1 d-block mb-3 text-secondary opacity-50"></i>
+            <h5 class="fw-semibold">No Configuration Loaded</h5>
+            <p class="small mb-0">Paste a sample Cisco config snippet on the left to extract deterministic security findings.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

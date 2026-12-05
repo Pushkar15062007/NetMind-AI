@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Output Explainer — NetMind AI{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Command Output Explainer</h3>
+    <p class="text-muted small">Paste terminal outputs from ping, traceroute, or Cisco 'show ip int brief' to get instant technical root cause analysis.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <h5 class="fw-bold mb-3">Paste Console Output</h5>
+            <form method="POST" action="{{ url_for('automation.explain_output') }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Command Name / Context</label>
+                    <input type="text" name="command_name" class="form-control" placeholder="e.g. ping 192.168.1.1 or show ip int brief" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Raw Terminal Output</label>
+                    <textarea name="raw_output" rows="10" class="form-control font-monospace small" placeholder="Ping statistics for 192.168.1.1:&#10;    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss)" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-lightning-charge me-1"></i> Analyze & Explain
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        {% if result %}
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Analysis (Job #{{ result.job_id }})</h5>
+                <a href="{{ url_for('reports.export_pdf', job_id=result.job_id) }}" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-file-earmark-pdf"></i> Export PDF
+                </a>
+            </div>
+
+            <div class="alert alert-light border p-3 mb-3">
+                <div class="badge bg-primary mb-2">{{ result.analysis.engine }}</div>
+                <h6 class="fw-bold">{{ result.analysis.summary }}</h6>
+                <p class="small text-secondary mb-2">{{ result.analysis.interpretation }}</p>
+                <div class="small fw-semibold text-primary"><i class="bi bi-arrow-right-circle me-1"></i> Recommended Next Check:</div>
+                <div class="small text-muted">{{ result.analysis.recommendation }}</div>
+            </div>
+
+            <h6 class="fw-bold small mb-2">Original Console Output:</h6>
+            <div class="code-box">{{ result.raw }}</div>
+        </div>
+        {% else %}
+        <div class="card border p-5 bg-white text-center text-muted rounded-3 shadow-sm">
+            <i class="bi bi-file-code fs-1 d-block mb-3 text-secondary opacity-50"></i>
+            <h5 class="fw-semibold">No Output Analyzed</h5>
+            <p class="small mb-0">Paste raw command outputs to evaluate whether failure is Layer 1, Layer 2, Layer 3, or DNS.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Live Diagnostics — NetMind AI{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Network Diagnostic Engine</h3>
+    <p class="text-muted small">Run safe, allowlisted ping and DNS tests against authorized targets with automated output analysis.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <h5 class="fw-bold mb-3">Run Diagnostic</h5>
+            <form method="POST" action="{{ url_for('automation.diagnostics') }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Diagnostic Test</label>
+                    <select name="diag_type" class="form-select">
+                        <option value="ping">Ping (ICMP Reachability & Packet Loss)</option>
+                        <option value="dns">DNS Resolution (Forward / A / AAAA)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Target (Hostname or IP)</label>
+                    <input type="text" name="target" class="form-control" placeholder="127.0.0.1 or google.com" value="127.0.0.1" required>
+                    <div class="form-text small">Guarded with regex sanitization to block shell injection.</div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-play-circle me-1"></i> Execute
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        {% if result %}
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Diagnostic Evidence (Job #{{ result.job_id }})</h5>
+                <a href="{{ url_for('reports.export_pdf', job_id=result.job_id) }}" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-file-earmark-pdf"></i> Download PDF
+                </a>
+            </div>
+
+            <div class="alert alert-light border p-3 mb-3">
+                <h6 class="fw-bold mb-1">{{ result.summary }}</h6>
+                <div class="small text-muted">Test executed via safe adapter with bounded timeout.</div>
+            </div>
+
+            <h6 class="fw-bold small mb-2">Terminal Evidence:</h6>
+            <div class="code-box">{{ result.data.output or result.data.error }}</div>
+        </div>
+        {% else %}
+        <div class="card border p-5 bg-white text-center text-muted rounded-3 shadow-sm">
+            <i class="bi bi-activity fs-1 d-block mb-3 text-secondary opacity-50"></i>
+            <h5 class="fw-semibold">No Active Diagnostic</h5>
+            <p class="small mb-0">Select Ping or DNS on the left to measure actual network reachability.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

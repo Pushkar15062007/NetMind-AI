@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}SSH Auth Log Analyzer — NetMind AI{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Linux /var/log/auth.log Analyzer</h3>
+    <p class="text-muted small">Group SSH authentication failures by IP and detect brute-force attack attempts with supporting timestamps.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <h5 class="fw-bold mb-3">Input Authentication Log</h5>
+            <form method="POST" enctype="multipart/form-data" action="{{ url_for('security.log_audit') }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Sample Log Lines</label>
+                    <textarea name="log_text" rows="10" class="form-control font-monospace small" placeholder="Oct 12 04:12:01 server sshd[1201]: Failed password for root from 192.168.1.105 port 42100&#10;Oct 12 04:12:03 server sshd[1202]: Failed password for root from 192.168.1.105 port 42102&#10;Oct 12 04:12:06 server sshd[1203]: Failed password for invalid user admin from 192.168.1.105 port 42104&#10;Oct 12 04:12:09 server sshd[1204]: Failed password for root from 192.168.1.105 port 42106&#10;Oct 12 04:12:12 server sshd[1205]: Failed password for test from 192.168.1.105 port 42108"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Or Upload auth.log File</label>
+                    <input type="file" name="file" class="form-control">
+                </div>
+                <button type="submit" class="btn btn-danger w-100 py-2 fw-semibold">
+                    <i class="bi bi-shield-lock me-1"></i> Parse & Detect Attacks
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        {% if result %}
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Log Analysis (Job #{{ result.job_id }})</h5>
+                <a href="{{ url_for('reports.export_pdf', job_id=result.job_id) }}" class="btn btn-sm btn-outline-danger">
+                    <i class="bi bi-file-earmark-pdf"></i> Download PDF
+                </a>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-4">
+                    <div class="p-2 border bg-light text-center rounded">
+                        <small class="text-muted d-block">LINES</small>
+                        <span class="fw-bold fs-5">{{ result.audit.total_lines }}</span>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-2 border bg-light text-center rounded">
+                        <small class="text-muted d-block">FAILED LOGINS</small>
+                        <span class="fw-bold fs-5 text-danger">{{ result.audit.total_failed_logins }}</span>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="p-2 border bg-light text-center rounded">
+                        <small class="text-muted d-block">ATTACKER IPS</small>
+                        <span class="fw-bold fs-5 text-warning">{{ result.audit.unique_attacker_ips }}</span>
+                    </div>
+                </div>
+            </div>
+
+            {% for f in result.audit.findings %}
+            <div class="p-3 border rounded mb-3 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold small">{{ f.title }}</span>
+                    <span class="badge badge-critical">{{ f.severity }}</span>
+                </div>
+                <p class="small text-secondary mb-2">{{ f.description }}</p>
+                <div class="small text-muted mb-2"><b>Evidence Snippet:</b><br><code class="d-block mt-1 p-2 bg-light rounded">{{ f.evidence }}</code></div>
+                <div class="small text-success fw-semibold"><i class="bi bi-shield-check me-1"></i> Defense: {{ f.recommendation }}</div>
+            </div>
+            {% else %}
+            <div class="alert alert-success">No brute-force patterns identified in this log file.</div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card border p-5 bg-white text-center text-muted rounded-3 shadow-sm">
+            <i class="bi bi-shield-lock fs-1 d-block mb-3 text-secondary opacity-50"></i>
+            <h5 class="fw-semibold">No Logs Analyzed</h5>
+            <p class="small mb-0">Upload or paste auth.log text to detect suspicious automated brute-force attacks.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

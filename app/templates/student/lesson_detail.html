@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }} — NetMind AI{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('tutorials.hub') }}" class="btn btn-sm btn-outline-secondary mb-3">
+        <i class="bi bi-arrow-left"></i> Back to Hub
+    </a>
+    <div class="badge {% if lesson.category == 'Cybersecurity' %}bg-danger{% else %}bg-primary{% endif %} mb-2">{{ lesson.category }}</div>
+    <h3 class="fw-bold">{{ lesson.title }}</h3>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <h5 class="fw-bold mb-3">Lesson Material</h5>
+            <div class="text-secondary small" style="line-height: 1.8;">
+                {{ lesson.content.replace('\n', '<br>')|safe }}
+            </div>
+
+            {% if lesson.practice_prompt %}
+            <div class="alert alert-info mt-4 mb-0 small">
+                <h6 class="fw-bold text-primary mb-1"><i class="bi bi-terminal me-1"></i> Interactive Worksheet:</h6>
+                {{ lesson.practice_prompt }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border p-4 bg-white rounded-3 shadow-sm">
+            <h5 class="fw-bold mb-3">Knowledge Check Quiz</h5>
+
+            {% if feedback %}
+            <div class="alert {% if feedback.is_correct %}alert-success{% else %}alert-warning{% endif %} mb-3 small">
+                <h6 class="fw-bold mb-1">{% if feedback.is_correct %}Correct!{% else %}Review Needed:{% endif %}</h6>
+                {{ feedback.explanation }}
+            </div>
+            {% endif %}
+
+            {% if quiz %}
+            <form method="POST">
+                <p class="fw-semibold small mb-3">{{ quiz.question }}</p>
+                {% for opt in options %}
+                <div class="form-check p-2 border rounded mb-2 bg-light small">
+                    <input class="form-check-input ms-1 me-2" type="radio" name="selected_option" id="opt{{ loop.index0 }}" value="{{ loop.index0 }}" required>
+                    <label class="form-check-label fw-semibold" for="opt{{ loop.index0 }}">
+                        {{ opt }}
+                    </label>
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary w-100 py-2 mt-2 fw-semibold">Submit Answer</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

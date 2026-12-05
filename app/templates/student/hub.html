@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Knowledge Hub — NetMind AI{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Networking & Cybersecurity Hub</h3>
+    <p class="text-muted small">Curated academic concepts, security hardening scenarios, and interactive worksheets.</p>
+</div>
+
+<div class="row g-4">
+    {% for l in lessons %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card border p-4 bg-white rounded-3 shadow-sm h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge {% if l.category == 'Cybersecurity' %}bg-danger bg-opacity-10 text-danger{% else %}bg-primary bg-opacity-10 text-primary{% endif %}">
+                    {{ l.category }}
+                </span>
+                {% if l.id in progress %}
+                    <span class="badge bg-success"><i class="bi bi-check2"></i> Tested ({{ progress[l.id].score }}%)</span>
+                {% else %}
+                    <span class="badge bg-light text-muted border">New</span>
+                {% endif %}
+            </div>
+
+            <h5 class="fw-bold text-dark mt-2 mb-2">{{ l.title }}</h5>
+            <p class="small text-muted flex-grow-1">{{ l.summary }}</p>
+
+            <a href="{{ url_for('tutorials.view_topic', lesson_id=l.id) }}" class="btn btn-outline-primary btn-sm w-100 mt-3 fw-semibold">
+                Study & Take Worksheet <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
